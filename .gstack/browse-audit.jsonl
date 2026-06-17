@@ -1,3 +1,0 @@
-{"ts":"2026-06-17T00:49:10.142Z","cmd":"goto","args":"http://localhost:5173","origin":"http://localhost:5173/","durationMs":788,"status":"ok","hasCookies":false,"mode":"launched"}
-{"ts":"2026-06-17T00:49:11.946Z","cmd":"screenshot","args":"/tmp/solocloud-react.png","origin":"http://localhost:5173/","durationMs":130,"status":"ok","hasCookies":false,"mode":"launched"}
-{"ts":"2026-06-17T00:50:34.553Z","cmd":"goto","args":"http://localhost:5173","origin":"http://localhost:5173/","durationMs":210,"status":"ok","hasCookies":false,"mode":"launched"}
