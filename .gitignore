@@ -6,3 +6,4 @@ backend/data
 *.log
 .env
 .gstack/
+.claude/settings.local.json
