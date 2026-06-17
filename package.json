@@ -1,0 +1,13 @@
+{
+  "name": "mcloud",
+  "version": "0.1.0",
+  "private": true,
+  "description": "MCloud — single-user personal cloud storage (Fastify + node:sqlite + React/Vite)",
+  "scripts": {
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "build:frontend": "npm --prefix frontend run build",
+    "start": "npm --prefix backend start",
+    "install:all": "npm --prefix backend install && npm --prefix frontend install"
+  }
+}
