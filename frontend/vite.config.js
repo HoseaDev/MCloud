@@ -5,9 +5,10 @@ import react from '@vitejs/plugin-react'
 // Port 5001 (not 5000: macOS Control Center / AirPlay squats *:5000).
 const API_TARGET = process.env.VITE_API_TARGET || 'http://127.0.0.1:5001'
 
-// Paths that must hit the Flask backend during dev. Session-cookie auth
-// works because Vite proxies same-origin and forwards the cookie.
-const backendPaths = ['/api', '/shared', '/login', '/logout', '/storage-settings']
+// Proxied to the backend in dev. `/shared/:token` is the public share link —
+// the backend streams the raw file there (it is NOT an SPA route), so it must
+// be proxied alongside the `/api` endpoints.
+const backendPaths = ['/api', '/shared']
 
 export default defineConfig({
   plugins: [react()],

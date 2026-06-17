@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, fileUrl, thumbUrl } from '../api/client'
 import ThemeToggle from '../components/ThemeToggle'
 import {
-  MomentIcon, PaperclipIcon, SendIcon, TrashIcon, CloseIcon,
+  MomentIcon, PaperclipIcon, SendIcon, TrashIcon, CloseIcon, CopyIcon, CheckIcon,
   ImageIcon, VideoIcon, MusicIcon, ArchiveIcon, CodeIcon, FileIcon,
 } from '../components/icons'
 
@@ -48,6 +48,7 @@ export default function MomentsPage({ onAuthError }) {
   const [text, setText] = useState('')
   const [files, setFiles] = useState([])
   const [posting, setPosting] = useState(false)
+  const [copiedId, setCopiedId] = useState(null) // moment id showing the "copied" tick
   const fileRef = useRef(null)
 
   const flash = useCallback((kind, msg) => {
@@ -102,6 +103,16 @@ export default function MomentsPage({ onAuthError }) {
     if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') handlePost(e)
   }
 
+  async function handleCopy(m) {
+    try {
+      await navigator.clipboard.writeText(m.content || '')
+      setCopiedId(m.id)
+      setTimeout(() => setCopiedId((id) => (id === m.id ? null : id)), 1600)
+    } catch {
+      flash('e', '复制失败，请手动选择文本')
+    }
+  }
+
   async function handleDelete(m) {
     if (!window.confirm('删除这条记录？此操作不可恢复。')) return
     try {
@@ -147,11 +158,32 @@ export default function MomentsPage({ onAuthError }) {
                     {m.attachments.map((a) => <Attachment key={a.file_id} att={a} />)}
                   </div>
                 )}
-                <button type="button" className="bubble-del" title="删除" aria-label="删除" onClick={() => handleDelete(m)}>
-                  <TrashIcon size={14} />
-                </button>
               </div>
-              <span className="bubble-time tnum">{timeLabel(m.created_at)}</span>
+              <div className="bubble-foot">
+                <span className="bubble-time tnum">{timeLabel(m.created_at)}</span>
+                <div className="bubble-actions">
+                  {m.content && (
+                    <button
+                      type="button"
+                      className="bubble-act"
+                      title={copiedId === m.id ? '已复制' : '复制文本'}
+                      aria-label="复制文本"
+                      onClick={() => handleCopy(m)}
+                    >
+                      {copiedId === m.id ? <CheckIcon size={14} /> : <CopyIcon size={14} />}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="bubble-act bubble-act-del"
+                    title="删除"
+                    aria-label="删除"
+                    onClick={() => handleDelete(m)}
+                  >
+                    <TrashIcon size={14} />
+                  </button>
+                </div>
+              </div>
             </div>
           ))
         )}
@@ -180,7 +212,8 @@ export default function MomentsPage({ onAuthError }) {
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={onKeyDown}
-            placeholder="此刻在想什么…（⌘/Ctrl + Enter 发送）"
+            placeholder="此刻在想什么…"
+            title="⌘/Ctrl + Enter 发送"
             rows={1}
           />
           <button type="submit" className="btn btn-primary" disabled={posting || (!text.trim() && files.length === 0)}>

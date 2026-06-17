@@ -20,7 +20,16 @@ const HOST = process.env.HOST || '127.0.0.1'
 const COOKIE_SECRET =
   process.env.MC_COOKIE_SECRET || 'dev-insecure-secret-change-me-in-production-please'
 
-const app = Fastify({ logger: { level: process.env.LOG_LEVEL || 'info' }, bodyLimit: 50 * 1024 * 1024 })
+// Behind a reverse proxy (Caddy/nginx/Traefik), set MC_TRUST_PROXY=true so
+// request.ip reflects the real client (X-Forwarded-For) — the login throttle
+// keys on it. Leave false when exposing the port directly.
+const TRUST_PROXY = ['true', '1'].includes(String(process.env.MC_TRUST_PROXY).toLowerCase())
+
+const app = Fastify({
+  logger: { level: process.env.LOG_LEVEL || 'info' },
+  bodyLimit: 50 * 1024 * 1024,
+  trustProxy: TRUST_PROXY,
+})
 
 await app.register(cookie, { secret: COOKIE_SECRET })
 await app.register(multipart, {

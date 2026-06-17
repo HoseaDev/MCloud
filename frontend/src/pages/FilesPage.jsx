@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '../api/client'
 import Topbar from '../components/Topbar'
 import FileCard from '../components/FileCard'
+import ShareDialog from '../components/ShareDialog'
 import { UploadIcon } from '../components/icons'
 
 function Skeleton() {
@@ -30,7 +31,11 @@ export default function FilesPage({ onAuthError }) {
   const [uploading, setUploading] = useState(false)
   const [uploadPct, setUploadPct] = useState(0)
   const [dragging, setDragging] = useState(false)
+  const [sharing, setSharing] = useState(null) // file being shared (opens the dialog)
   const inputRef = useRef(null)
+  // dragenter/dragleave fire for every child element, so a boolean flickers.
+  // Count enters minus leaves; the overlay shows only while depth > 0.
+  const dragDepth = useRef(0)
 
   const flash = useCallback((kind, msg) => {
     setToast({ kind, msg })
@@ -97,24 +102,30 @@ export default function FilesPage({ onAuthError }) {
     }
   }
 
-  async function handleShare(file) {
-    try {
-      const res = await api.createShare(file.id)
-      const url = `${window.location.origin}/shared/${res.token || res.share_token || ''}`
-      try {
-        await navigator.clipboard.writeText(url)
-        flash('s', '分享链接已复制到剪贴板')
-      } catch {
-        flash('s', `分享链接：${url}`)
-      }
-    } catch (e) {
-      if (e instanceof api.AuthError) return onAuthError?.()
-      flash('e', e.message)
-    }
+  // Open the share dialog so the user can set an expiry + access cap before
+  // minting the link (and review/revoke existing links for this file).
+  function handleShare(file) {
+    setSharing(file)
   }
 
+  // Only react to actual file drags (not text/selection drags within the page).
+  const isFileDrag = (e) => Array.from(e.dataTransfer?.types || []).includes('Files')
+
+  function onDragEnter(e) {
+    if (!isFileDrag(e)) return
+    e.preventDefault()
+    dragDepth.current += 1
+    setDragging(true)
+  }
+  function onDragLeave(e) {
+    if (!isFileDrag(e)) return
+    e.preventDefault()
+    dragDepth.current = Math.max(0, dragDepth.current - 1)
+    if (dragDepth.current === 0) setDragging(false)
+  }
   function onDrop(e) {
     e.preventDefault()
+    dragDepth.current = 0
     setDragging(false)
     if (e.dataTransfer?.files?.length) doUpload(e.dataTransfer.files)
   }
@@ -122,13 +133,12 @@ export default function FilesPage({ onAuthError }) {
   return (
     <div
       className={`page${dragging ? ' dragging' : ''}`}
+      onDragEnter={onDragEnter}
       onDragOver={(e) => {
-        e.preventDefault()
-        setDragging(true)
+        // Must preventDefault on dragover too, or the browser rejects the drop.
+        if (isFileDrag(e)) e.preventDefault()
       }}
-      onDragLeave={(e) => {
-        if (e.currentTarget === e.target) setDragging(false)
-      }}
+      onDragLeave={onDragLeave}
       onDrop={onDrop}
     >
       <input
@@ -197,6 +207,15 @@ export default function FilesPage({ onAuthError }) {
             <span>松手即可上传</span>
           </div>
         </div>
+      )}
+
+      {sharing && (
+        <ShareDialog
+          file={sharing}
+          onClose={() => setSharing(null)}
+          flash={flash}
+          onAuthError={onAuthError}
+        />
       )}
 
       {toast && <div className={`toast ${toast.kind}`} role="status">{toast.msg}</div>}

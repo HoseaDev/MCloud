@@ -54,8 +54,31 @@ export const api = {
   setup({ username, password }) {
     return request('/api/auth/setup', jsonBody('POST', { username, password }))
   },
-  login({ username, password }) {
-    return request('/api/auth/login', jsonBody('POST', { username, password }))
+  // Fetch a captcha challenge + this IP's throttle state (required/banned).
+  getCaptcha() {
+    return request('/api/auth/captcha')
+  },
+  // Login has its own fetch (not the shared `request`) so a 401/429 carries the
+  // throttle fields back to the UI instead of collapsing into a generic
+  // AuthError. Thrown errors expose .captchaRequired / .banned / .retryAfter.
+  async login({ username, password, captchaId, captchaAnswer } = {}) {
+    const res = await fetch('/api/auth/login', {
+      credentials: 'include',
+      ...jsonBody('POST', {
+        username,
+        password,
+        captcha_id: captchaId,
+        captcha_answer: captchaAnswer,
+      }),
+    })
+    const body = await res.json().catch(() => null)
+    if (res.ok) return body
+    const err = new Error((body && body.error) || `登录失败 (${res.status})`)
+    err.status = res.status
+    err.captchaRequired = !!(body && body.captcha_required)
+    err.banned = !!(body && body.banned)
+    err.retryAfter = (body && body.retry_after) || 0
+    throw err
   },
   logout() {
     return request('/api/auth/logout', { method: 'POST' })
@@ -79,6 +102,10 @@ export const api = {
   },
 
   // ---------- share ----------
+  // All shares across every file (owner overview for the 分享 page).
+  listAllShares() {
+    return request('/api/shares')
+  },
   createShare(id, { expiresHours = 168, maxAccess = 0 } = {}) {
     return request(`/api/files/${id}/share`, jsonBody('POST', { expires_hours: expiresHours, max_access: maxAccess }))
   },
@@ -87,10 +114,6 @@ export const api = {
   },
   deleteShare(id) {
     return request(`/api/shares/${id}`, { method: 'DELETE' })
-  },
-  // Public (no auth required) — metadata for the /shared/:token download page.
-  sharedInfo(token) {
-    return request(`/api/shared/${token}`)
   },
 
   // ---------- notes ----------
@@ -194,4 +217,3 @@ export const api = {
 // File URLs (used directly in <img>/<a>, browser sends cookie automatically).
 export const fileUrl = (id) => `/api/files/${id}`
 export const thumbUrl = (id) => `/api/files/${id}/thumbnail`
-export const sharedDownloadUrl = (token) => `/api/shared/${token}/download`

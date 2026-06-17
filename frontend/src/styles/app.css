@@ -397,6 +397,9 @@
   place-items: center;
   background: rgba(28, 27, 25, 0.18);
   backdrop-filter: blur(2px);
+  /* Let drag events pass through to the page beneath, otherwise the overlay
+     intercepts dragleave/drop and the prompt never dismisses. */
+  pointer-events: none;
 }
 .drop-card {
   display: flex;
@@ -498,6 +501,7 @@
   color: var(--muted);
 }
 .field input,
+.field select,
 .note-textarea,
 .composer-input {
   width: 100%;
@@ -513,6 +517,7 @@
   transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
 .field input:focus,
+.field select:focus,
 .note-textarea:focus,
 .composer-input:focus {
   border-color: var(--accent);
@@ -588,13 +593,40 @@
   align-items: center;
   gap: 12px;
   width: 100%;
-  max-width: 420px;
+  max-width: 480px;
   padding: 40px 36px;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow);
   text-align: center;
+}
+.shared-preview {
+  display: block;
+  width: 100%;
+  margin: 6px 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--surface-2);
+  line-height: 0;
+}
+.shared-preview img {
+  display: block;
+  max-width: 100%;
+  max-height: 60vh;
+  width: auto;
+  height: auto;
+  margin: 0 auto;
+}
+video.shared-preview {
+  max-height: 60vh;
+  object-fit: contain;
+  background: #000;
+}
+.shared-audio {
+  width: 100%;
+  margin: 10px 0;
 }
 .shared-brand {
   display: flex;
@@ -668,6 +700,147 @@
 @keyframes fade {
   from { opacity: 0; }
   to { opacity: 1; }
+}
+
+/* ---------- share dialog ---------- */
+.share-sub {
+  font-size: 14px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: -6px;
+}
+.share-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.field-hint {
+  font-size: 12px;
+  color: var(--muted);
+}
+.share-list {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.share-list-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.share-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+.share-row.dead {
+  opacity: 0.55;
+}
+.share-row-ico {
+  flex: none;
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+}
+.share-row-name {
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.share-row-size {
+  margin-left: 6px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.share-row-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.share-row-link {
+  font-size: 13px;
+  font-family: var(--font-mono, monospace);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--ink);
+}
+.share-row-meta {
+  font-size: 12px;
+  color: var(--muted);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.share-badge {
+  align-self: flex-start;
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(176, 74, 63, 0.12);
+  color: var(--error);
+}
+.share-row-acts {
+  display: flex;
+  gap: 2px;
+  flex: none;
+}
+
+/* ---------- copy-format menu ---------- */
+.copy-menu {
+  position: relative;
+  display: inline-flex;
+}
+.copy-menu-pop {
+  position: absolute;
+  bottom: calc(100% + 6px); /* opens upward so the modal's scroll never clips it */
+  right: 0;
+  z-index: 10;
+  min-width: 168px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-lift);
+  animation: fade 0.14s ease;
+}
+.copy-menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+.copy-menu-item:hover {
+  background: var(--surface-2);
+}
+.copy-menu-item svg {
+  color: var(--accent);
+  flex: none;
 }
 
 /* ---------- notes ---------- */
@@ -848,10 +1021,32 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.bubble-del {
-  position: absolute;
-  top: 6px;
-  right: 6px;
+/* Footer row beneath the bubble: timestamp + hover-revealed actions. Keeping
+   the actions outside the bubble means they never cover the message text. */
+.bubble-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 4px;
+  min-height: 22px;
+}
+.bubble-time {
+  font-size: 12px;
+  color: var(--muted);
+}
+.bubble-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+/* Reveal on hover; keep visible while a button has keyboard focus. */
+.bubble-row:hover .bubble-actions,
+.bubble-actions:focus-within {
+  opacity: 1;
+}
+.bubble-act {
   display: grid;
   place-items: center;
   width: 26px;
@@ -861,20 +1056,21 @@
   background: transparent;
   color: var(--muted);
   cursor: pointer;
-  opacity: 0;
-  transition: opacity 0.18s ease, color 0.18s ease, background 0.18s ease;
+  transition: color 0.18s ease, background 0.18s ease;
 }
-.bubble:hover .bubble-del {
-  opacity: 1;
+.bubble-act:hover {
+  color: var(--text);
+  background: var(--surface-2);
 }
-.bubble-del:hover {
+.bubble-act-del:hover {
   color: var(--error);
   background: rgba(176, 74, 63, 0.1);
 }
-.bubble-time {
-  font-size: 12px;
-  color: var(--muted);
-  padding-left: 4px;
+/* Touch devices can't hover — keep the actions permanently visible there. */
+@media (hover: none) {
+  .bubble-actions {
+    opacity: 1;
+  }
 }
 .composer {
   position: sticky;
@@ -984,7 +1180,6 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  flex-wrap: wrap;
   padding: 16px 18px;
   background: var(--surface);
   border: 1px solid var(--line);
@@ -999,6 +1194,11 @@
   display: flex;
   align-items: center;
   gap: 14px;
+  flex: 1 1 auto;
+  min-width: 0; /* let the name wrap instead of pushing the buttons to a new line */
+}
+.provider-meta {
+  min-width: 0;
 }
 .provider-ico {
   display: grid;
@@ -1047,6 +1247,7 @@
 .provider-actions {
   display: flex;
   gap: 10px;
+  flex: none;
 }
 .test-result {
   display: flex;
@@ -1085,18 +1286,30 @@
     align-items: center;
     overflow-x: auto;
     padding: 12px 14px;
+    /* The 5 nav items can't all fit on a phone; fade the right edge so it's
+       clear the bar scrolls horizontally for the off-screen items. */
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
   }
   .side-brand {
-    padding: 0 12px 0 4px;
+    padding: 0 10px 0 2px;
+    flex: none;
+  }
+  /* Drop the wordmark on phones (keep the M logo) to give the nav more room. */
+  .brand-name {
+    display: none;
   }
   .side nav {
     display: flex;
     gap: 4px;
+    flex: none; /* don't shrink — let it overflow and scroll */
   }
   .nav-item {
     width: auto;
     margin-bottom: 0;
     white-space: nowrap;
+    padding: 9px 11px;
+    gap: 8px;
   }
   .usage {
     display: none;

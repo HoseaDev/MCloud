@@ -1,0 +1,40 @@
+# MCloud — single-container deployment.
+# The image (see Dockerfile) builds the React SPA and runs the Fastify backend,
+# which serves both /api and the static frontend on one port.
+#
+#   cp .env.example .env   # then edit MC_COOKIE_SECRET
+#   docker compose up -d --build
+#
+services:
+  mcloud:
+    build: .
+    image: mcloud:latest
+    container_name: mcloud
+    restart: unless-stopped
+    ports:
+      # host:container — change the left side to expose a different host port.
+      - "${MC_PORT:-5001}:5001"
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 5001
+      MC_DATA_DIR: /data
+      # REQUIRED in production: a long random string signs auth cookies.
+      # Generate one with:  openssl rand -hex 32
+      MC_COOKIE_SECRET: ${MC_COOKIE_SECRET:?set MC_COOKIE_SECRET in .env}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      # Set true ONLY when running behind a reverse proxy (so the login
+      # brute-force throttle sees the real client IP via X-Forwarded-For).
+      MC_TRUST_PROXY: ${MC_TRUST_PROXY:-false}
+    volumes:
+      # SQLite DB + uploads + thumbnails persist here across restarts/rebuilds.
+      - mcloud-data:/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5001/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  mcloud-data:

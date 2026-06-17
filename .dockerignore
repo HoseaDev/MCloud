@@ -1,0 +1,25 @@
+# Build artifacts & deps — reinstalled/rebuilt inside the image
+**/node_modules
+frontend/dist
+
+# Local runtime state & data — must never leak into the image
+.gstack
+backend/data
+data
+*.db
+*.db-shm
+*.db-wal
+
+# Tooling / VCS / docs
+.git
+.gitignore
+.claude
+docs
+*.md
+!README.md
+
+# Editor / OS cruft
+.DS_Store
+.env
+.env.*
+!.env.example

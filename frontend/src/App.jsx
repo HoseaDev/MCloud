@@ -5,19 +5,12 @@ import FilesPage from './pages/FilesPage'
 import NotesPage from './pages/NotesPage'
 import MomentsPage from './pages/MomentsPage'
 import StorageSettingsPage from './pages/StorageSettingsPage'
-import SharedPage from './pages/SharedPage'
+import SharesPage from './pages/SharesPage'
 import AuthGate from './pages/AuthGate'
 
-// Parse a public /shared/:token path. This page renders WITHOUT auth, so it
-// short-circuits the whole app shell.
-function sharedToken() {
-  const m = window.location.pathname.match(/^\/shared\/([^/]+)\/?$/)
-  return m ? decodeURIComponent(m[1]) : null
-}
-
+// Note: /shared/:token is served by the backend as the raw file (browser
+// renders it natively), so it never reaches this SPA.
 export default function App() {
-  const token = sharedToken()
-  if (token) return <SharedPage token={token} />
   return <AppShell />
 }
 
@@ -92,7 +85,7 @@ function AppShell() {
         {active === 'files' && <FilesPage onAuthError={handleAuthError} />}
         {active === 'notes' && <NotesPage onAuthError={handleAuthError} />}
         {active === 'moments' && <MomentsPage onAuthError={handleAuthError} />}
-        {active === 'shares' && <StorageSettingsPage onAuthError={handleAuthError} />}
+        {active === 'shares' && <SharesPage onAuthError={handleAuthError} />}
         {active === 'settings' && <StorageSettingsPage onAuthError={handleAuthError} />}
       </main>
     </div>
