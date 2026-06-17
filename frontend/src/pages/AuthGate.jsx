@@ -48,6 +48,8 @@ export default function AuthGate({ mode, onAuthed }) {
         <label className="field">
           <span className="field-label">用户名</span>
           <input
+            id="mc-username"
+            name="username"
             type="text"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
@@ -60,6 +62,8 @@ export default function AuthGate({ mode, onAuthed }) {
         <label className="field">
           <span className="field-label">密码</span>
           <input
+            id="mc-password"
+            name="password"
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -72,6 +76,8 @@ export default function AuthGate({ mode, onAuthed }) {
           <label className="field">
             <span className="field-label">确认密码</span>
             <input
+              id="mc-confirm-password"
+              name="confirm-password"
               type="password"
               value={confirm}
               onChange={(e) => setConfirm(e.target.value)}
