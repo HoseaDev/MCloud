@@ -24,16 +24,18 @@ fi
 echo "Building image and starting container…"
 $DC up -d --build
 
-# Host port to probe (default 9001, bound to 127.0.0.1 by compose).
+# Address compose publishes on (Docker bridge gateway), reachable from the host.
 PORT=$(grep -E '^MC_PORT=' .env | head -1 | cut -d= -f2- || true)
 PORT=${PORT:-9001}
+IP=$(grep -E '^MC_GATEWAY_IP=' .env | head -1 | cut -d= -f2- || true)
+IP=${IP:-172.17.0.1}
 
 echo
-echo "Waiting for MCloud to become healthy on 127.0.0.1:${PORT}…"
+echo "Waiting for MCloud to become healthy on ${IP}:${PORT}…"
 for _ in $(seq 1 30); do
-  if curl -fsS "http://127.0.0.1:${PORT}/health" >/dev/null 2>&1; then
+  if curl -fsS "http://${IP}:${PORT}/health" >/dev/null 2>&1; then
     echo
-    echo "✅ MCloud is up:  http://127.0.0.1:${PORT}"
+    echo "✅ MCloud is up:  http://${IP}:${PORT}  (also via your nginx domain)"
     echo "   First visit walks you through creating the admin account."
     echo "   Logs:    $DC logs -f"
     echo "   Stop:    $DC down       (data is kept in the mcloud-data volume)"
